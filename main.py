@@ -6,10 +6,12 @@
 
 ### IMPORTS ###
 import os
+import json
 import argparse
 from dotenv import load_dotenv
 from openai import OpenAI
-
+from prompts import system_prompt
+from call_functions import available_functions
 
 ### MAIN ###
 def main():
@@ -42,26 +44,45 @@ def main():
     # Define the OpenRouter model to use.
     model = "openrouter/free"
 
+
     # Create a list of messages,
     messages = [
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": args.user_prompt},
     ]
 
+
     # Use the client.chat.completions.create() method to get a response from the model.
-    response = client.chat.completions.create(model=model, messages=messages)
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages,
+        tools=available_functions,
+    )
 
     # Ouput response to the user if one is recieved atherwise raise an error.
     if response is not None:
+        message = response.choices[0].message
+
         # If user has requested verbose responses include the Ptompt and token counts.
         if args.verbose is True:
             print(f"User prompt: {messages[0]['content']}")
             print(f"Prompt tokens: {response.usage.prompt_tokens}")
             print(f"Response tokens: {response.usage.completion_tokens}")
-        # Print the response either way.
-        print("Response:")
-        print(response.choices[0].message.content)
+
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                function_args = json.loads(tool_call.function.arguments or "{}")
+                print(f"Calling function: {tool_call.function.name}({function_args})")
+        else:
+            # Print the response either way.
+            print("Response:")
+            print(response.choices[0].message.content)
+
+
+
     else:
         raise RuntimeError("invalid server response")
+
 
 if __name__ == "__main__":
     main()
