@@ -11,7 +11,7 @@ import argparse
 from dotenv import load_dotenv
 from openai import OpenAI
 from prompts import system_prompt
-from call_functions import available_functions
+from call_function import available_functions
 
 ### MAIN ###
 def main():
