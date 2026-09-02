@@ -8,10 +8,12 @@
 import os
 import json
 import argparse
+from tabnanny import verbose
 from dotenv import load_dotenv
 from openai import OpenAI
 from prompts import system_prompt
 from call_function import available_functions
+from call_function import call_function
 
 ### MAIN ###
 def main():
@@ -51,34 +53,46 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
+    # MAIN LOOP
+    for i in range(20):
 
-    # Use the client.chat.completions.create() method to get a response from the model.
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-        tools=available_functions,
-    )
+        # Use the client.chat.completions.create() method to get a response from the model.
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,
+            tools=available_functions,
+        )
 
-    # Ouput response to the user if one is recieved atherwise raise an error.
-    if response is not None:
         message = response.choices[0].message
+        messages.append(message)
 
-        # If user has requested verbose responses include the Ptompt and token counts.
-        if args.verbose is True:
-            print(f"User prompt: {messages[0]['content']}")
-            print(f"Prompt tokens: {response.usage.prompt_tokens}")
-            print(f"Response tokens: {response.usage.completion_tokens}")
+        # Ouput response to the user if one is recieved atherwise raise an error.
+        if response is not None:
+            message = response.choices[0].message
 
-        if message.tool_calls:
-            for tool_call in message.tool_calls:
-                function_args = json.loads(tool_call.function.arguments or "{}")
-                print(f"Calling function: {tool_call.function.name}({function_args})")
-        else:
-            # Print the response either way.
-            print("Response:")
-            print(response.choices[0].message.content)
+            # If user has requested verbose responses include the Ptompt and token counts.
+            if args.verbose is True:
+                print(f"User prompt: {messages[0]['content']}")
+                print(f"Prompt tokens: {response.usage.prompt_tokens}")
+                print(f"Response tokens: {response.usage.completion_tokens}")
 
+            if message.tool_calls:
+                for tool_call in message.tool_calls:
+                    function_args = json.loads(tool_call.function.arguments or "{}")
+                    result = call_function(tool_call, args.verbose)
+                    messages.append(result)
 
+                    # check for empty results
+                    if not result['content']:
+                        raise Exception("Empty Content")
+
+                    if args.verbose == True:
+                        print(f"-> {result['content']}")
+            else:
+                # Print the response either way.
+                print("Response:")
+                print(response.choices[0].message.content)
+                break
 
     else:
         raise RuntimeError("invalid server response")

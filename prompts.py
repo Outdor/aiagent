@@ -2,7 +2,7 @@ system_prompt = """
 You are a helpful AI coding agent.
 
 When a user asks a question or makes a request,
-make a function call plan. You can perform the
+make a function call. You can perform the
 following operations:
 
 - List files and directories

@@ -1,8 +1,8 @@
 import json
 from functions.get_files_info import get_files_info, schema_get_files_info
-from functions.get_file_content import schema_get_file_content
-from functions.run_python_file import schema_run_python_file
-from functions.write_file import schema_write_file
+from functions.get_file_content import get_file_content, schema_get_file_content
+from functions.run_python_file import run_python_file, schema_run_python_file
+from functions.write_file import write_file, schema_write_file
 from collections.abc import Callable
 
 
@@ -17,13 +17,35 @@ available_functions = [
 def call_function(tool_call, verbose: bool = False) -> dict:
     function_name = tool_call.function.name
     function_args = json.loads(tool_call.function.arguments or "{}")
+    working_dir = "./calculator"
 
     if verbose == True:
         print(f" - Calling function: {function_name}({function_args})")
     else:
         print(f" - Calling function: {function_name}")
 
-    # Do somthing here.
+    if function_name not in function_map:
+        return {
+            "role": "tool",
+            "tool_call_id": tool_call.id,
+            "content": f"Error: Unknown function: {function_name}",
+        }
+
+    # Look up the function object by its string name
+    func = function_map[function_name]
+
+    # Add the working directory tp the args.
+    function_args["working_directory"] = working_dir
+
+    # Call the function with your arguments
+    result = func(**function_args)
+
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call.id,
+        "content": result,
+    }
+
 
 
 function_map: dict[str, Callable[..., str]] = {
